@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stopwatch with SessionStorage</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .stopwatch-container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 300px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    .time {
+      font-size: 2.5em;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+
+    button {
+      margin: 5px;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+    }
+
+    .start { background-color: #4CAF50; }
+    .stop { background-color: #f44336; }
+    .reset { background-color: #555; }
+
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="stopwatch-container">
+    <h2>Stopwatch ⏱️</h2>
+    <div class="time" id="display">00:00:00</div>
+    <div>
+      <button class="start" id="startBtn">Start</button>
+      <button class="stop" id="stopBtn">Stop</button>
+      <button class="reset" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval;
+
+    const display = document.getElementById("display");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // Format time as HH:MM:SS
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const seconds = String(totalSeconds % 60).padStart(2, '0');
+      return `${hours}:${minutes}:${seconds}`;
+    }
+
+    // Update the display
+    function updateDisplay() {
+      const now = Date.now();
+      elapsedTime = now - startTime + (sessionStorage.getItem("savedElapsed") ? parseInt(sessionStorage.getItem("savedElapsed")) : 0);
+      display.textContent = formatTime(elapsedTime);
+      sessionStorage.setItem("currentTime", elapsedTime);
+    }
+
+    // Start the timer
+    startBtn.addEventListener("click", () => {
+      if (!timerInterval) {
+        startTime = Date.now();
+        timerInterval = setInterval(updateDisplay, 1000);
+        sessionStorage.setItem("running", "true");
+        sessionStorage.setItem("startTime", startTime);
+      }
+    });
+
+    // Stop the timer
+    stopBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      sessionStorage.setItem("savedElapsed", elapsedTime);
+      sessionStorage.setItem("running", "false");
+    });
+
+    // Reset the timer
+    resetBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      elapsedTime = 0;
+      display.textContent = "00:00:00";
+      sessionStorage.clear();
+    });
+
+    // On page reload, restore state
+    window.onload = function() {
+      const running = sessionStorage.getItem("running");
+      const savedElapsed = parseInt(sessionStorage.getItem("currentTime")) || 0;
+      elapsedTime = savedElapsed;
+      display.textContent = formatTime(elapsedTime);
+
+      if (running === "true") {
+        const savedStart = parseInt(sessionStorage.getItem("startTime"));
+        const now = Date.now();
+        const diff = now - savedStart;
+        startTime = now - diff;
+        timerInterval = setInterval(updateDisplay, 1000);
+      }
+    };
+  </script>
+</body>
+</html>
